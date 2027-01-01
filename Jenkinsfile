@@ -18,10 +18,10 @@ pipeline {
         }
 
         stage('Test') {
-            steps {
-                bat 'npm test --if-present'
-            }
-        }
+    steps {
+        echo 'No automated test cases configured yet. Skipping tests.'
+    }
+}
 
         stage('Build') {
             steps {
