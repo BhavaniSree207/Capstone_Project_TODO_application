@@ -11,21 +11,21 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                sh 'node -v'
-                sh 'npm -v'
-                sh 'npm install'
+                bat 'node -v'
+                bat 'npm -v'
+                bat 'npm install'
             }
         }
 
         stage('Test') {
             steps {
-                sh 'npm test --if-present'
+                bat 'npm test --if-present'
             }
         }
 
         stage('Build') {
             steps {
-                sh 'npm run build --if-present'
+                bat 'npm run build --if-present'
             }
         }
     }
