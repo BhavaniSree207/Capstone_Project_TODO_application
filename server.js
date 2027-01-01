@@ -7,7 +7,7 @@ const path = require('path');
 const app = express();
 const PORT = 3001;
 
-const dbPath = path.join(__dirname, 'tasks.db');
+const dbPath = path.join(__dirname, 'data', 'tasks.db');
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -144,7 +144,7 @@ app.delete('/api/tasks/:id', (req, res) => {
 // Start server
 async function startServer() {
     const SQL = await initSqlJs();
-
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     if (fs.existsSync(dbPath)) {
         const fileBuffer = fs.readFileSync(dbPath);
         db = new SQL.Database(fileBuffer);
@@ -162,9 +162,9 @@ async function startServer() {
         saveDatabase();
     }
 
-    app.listen(PORT, () => {
-        console.log(`Server running at http://localhost:${PORT}`);
-    });
+    app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});
 }
 
 startServer().catch(console.error);
