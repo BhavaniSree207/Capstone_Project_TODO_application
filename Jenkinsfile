@@ -49,13 +49,22 @@ pipeline {
                 passwordVariable: 'DOCKER_PASSWORD'
             )
         ]) {
-            bat '''
-                "%DOCKER_EXE%" logout
-                echo %DOCKER_PASSWORD% | "%DOCKER_EXE%" login -u %DOCKER_USERNAME% --password-stdin
-                if errorlevel 1 exit /b 1
+            powershell '''
+                $ErrorActionPreference = "Stop"
 
-                "%DOCKER_EXE%" push %IMAGE%
-                if errorlevel 1 exit /b 1
+                $env:DOCKER_PASSWORD | & "$env:DOCKER_EXE" login `
+                    --username "$env:DOCKER_USERNAME" `
+                    --password-stdin
+
+                if ($LASTEXITCODE -ne 0) {
+                    exit $LASTEXITCODE
+                }
+
+                & "$env:DOCKER_EXE" push "$env:IMAGE"
+
+                if ($LASTEXITCODE -ne 0) {
+                    exit $LASTEXITCODE
+                }
             '''
         }
     }
