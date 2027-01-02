@@ -8,6 +8,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -41,61 +42,49 @@ pipeline {
         }
 
         stage('Docker Push') {
-    steps {
-        withCredentials([
-            usernamePassword(
-                credentialsId: 'dockerhub-creds-new',
-                usernameVariable: 'DOCKER_USERNAME',
-                passwordVariable: 'DOCKER_PASSWORD'
-            )
-        ]) {
-            powershell '''
-                $docker = $env:DOCKER_EXE
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds-new',
+                        usernameVariable: 'DOCKER_USERNAME',
+                        passwordVariable: 'DOCKER_PASSWORD'
+                    )
+                ]) {
+                    powershell '''
+                        $docker = $env:DOCKER_EXE
 
-                $psi = New-Object System.Diagnostics.ProcessStartInfo
-                $psi.FileName = $docker
-                $psi.Arguments = "login --username $env:DOCKER_USERNAME --password-stdin"
-                $psi.UseShellExecute = $false
-                $psi.RedirectStandardInput = $true
-                $psi.RedirectStandardOutput = $true
-                $psi.RedirectStandardError = $true
+                        Write-Host "Logging into Docker Hub..."
 
-                $process = New-Object System.Diagnostics.Process
-                $process.StartInfo = $psi
-                [void]$process.Start()
+                        $env:DOCKER_PASSWORD | & $docker login `
+                            --username $env:DOCKER_USERNAME `
+                            --password-stdin
 
-                $process.StandardInput.WriteLine($env:DOCKER_PASSWORD)
-                $process.StandardInput.Close()
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Docker Hub authentication failed"
+                        }
 
-                $output = $process.StandardOutput.ReadToEnd()
-                $errorOutput = $process.StandardError.ReadToEnd()
+                        Write-Host "Docker Hub login successful!"
 
-                $process.WaitForExit()
+                        Write-Host "Pushing Docker image..."
 
-                if ($process.ExitCode -ne 0) {
-                    Write-Error "Docker login failed. $errorOutput"
-                    exit 1
+                        & $docker push $env:IMAGE
+
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Docker image push failed"
+                        }
+
+                        Write-Host "Docker image pushed successfully!"
+                    '''
                 }
-
-                Write-Host "Docker Hub login successful!"
-
-                & $docker push $env:IMAGE
-
-                if ($LASTEXITCODE -ne 0) {
-                    exit 1
-                }
-
-                Write-Host "Docker image pushed successfully!"
-            '''
+            }
         }
-    }
-}
     }
 
     post {
         success {
             echo 'Todo App CI/CD pipeline completed successfully!'
         }
+
         failure {
             echo 'Todo App pipeline failed. Check the console output.'
         }
