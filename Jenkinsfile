@@ -1,6 +1,8 @@
 
 pipeline {
-    agent any
+    agent {
+    label 'docker-windows'
+}
 
     environment {
         IMAGE = 'bhavanisree20/todo-app:v3'
