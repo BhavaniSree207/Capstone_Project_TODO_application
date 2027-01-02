@@ -2,6 +2,11 @@
 pipeline {
     agent any
 
+    environment {
+        IMAGE = 'bhavanisree20/todo-app:v3'
+        DOCKER_EXE = 'C:\\Users\\kmrug\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -18,21 +23,44 @@ pipeline {
         }
 
         stage('Test') {
-    steps {
-        echo 'No automated test cases configured yet. Skipping tests.'
-    }
-}
+            steps {
+                echo 'No automated test cases configured yet. Skipping tests.'
+            }
+        }
 
         stage('Build') {
             steps {
                 bat 'npm run build --if-present'
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                bat '"%DOCKER_EXE%" build -t %IMAGE% .'
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USERNAME',
+                        passwordVariable: 'DOCKER_PASSWORD'
+                    )
+                ]) {
+                    bat '''
+                        echo %DOCKER_PASSWORD% | "%DOCKER_EXE%" login -u %DOCKER_USERNAME% --password-stdin
+                        "%DOCKER_EXE%" push %IMAGE%
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'Todo App pipeline completed successfully!'
+            echo 'Todo App CI/CD pipeline completed successfully!'
         }
         failure {
             echo 'Todo App pipeline failed. Check the console output.'
