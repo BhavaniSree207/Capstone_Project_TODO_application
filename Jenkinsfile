@@ -41,21 +41,25 @@ pipeline {
         }
 
         stage('Docker Push') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKER_USERNAME',
-                        passwordVariable: 'DOCKER_PASSWORD'
-                    )
-                ]) {
-                    bat '''
-                        echo %DOCKER_PASSWORD% | "%DOCKER_EXE%" login -u %DOCKER_USERNAME% --password-stdin
-                        "%DOCKER_EXE%" push %IMAGE%
-                    '''
-                }
-            }
+    steps {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'dockerhub-creds',
+                usernameVariable: 'DOCKER_USERNAME',
+                passwordVariable: 'DOCKER_PASSWORD'
+            )
+        ]) {
+            bat '''
+                "%DOCKER_EXE%" logout
+                echo %DOCKER_PASSWORD% | "%DOCKER_EXE%" login -u %DOCKER_USERNAME% --password-stdin
+                if errorlevel 1 exit /b 1
+
+                "%DOCKER_EXE%" push %IMAGE%
+                if errorlevel 1 exit /b 1
+            '''
         }
+    }
+}
     }
 
     post {
