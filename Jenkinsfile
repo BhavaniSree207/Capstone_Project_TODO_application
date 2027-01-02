@@ -50,21 +50,42 @@ pipeline {
             )
         ]) {
             powershell '''
-                $ErrorActionPreference = "Stop"
+                $docker = $env:DOCKER_EXE
 
-                $env:DOCKER_PASSWORD | & "$env:DOCKER_EXE" login `
-                    --username "$env:DOCKER_USERNAME" `
-                    --password-stdin
+                $psi = New-Object System.Diagnostics.ProcessStartInfo
+                $psi.FileName = $docker
+                $psi.Arguments = "login --username $env:DOCKER_USERNAME --password-stdin"
+                $psi.UseShellExecute = $false
+                $psi.RedirectStandardInput = $true
+                $psi.RedirectStandardOutput = $true
+                $psi.RedirectStandardError = $true
 
-                if ($LASTEXITCODE -ne 0) {
-                    exit $LASTEXITCODE
+                $process = New-Object System.Diagnostics.Process
+                $process.StartInfo = $psi
+                [void]$process.Start()
+
+                $process.StandardInput.WriteLine($env:DOCKER_PASSWORD)
+                $process.StandardInput.Close()
+
+                $output = $process.StandardOutput.ReadToEnd()
+                $errorOutput = $process.StandardError.ReadToEnd()
+
+                $process.WaitForExit()
+
+                if ($process.ExitCode -ne 0) {
+                    Write-Error "Docker login failed. $errorOutput"
+                    exit 1
                 }
 
-                & "$env:DOCKER_EXE" push "$env:IMAGE"
+                Write-Host "Docker Hub login successful!"
+
+                & $docker push $env:IMAGE
 
                 if ($LASTEXITCODE -ne 0) {
-                    exit $LASTEXITCODE
+                    exit 1
                 }
+
+                Write-Host "Docker image pushed successfully!"
             '''
         }
     }
